@@ -390,8 +390,9 @@ void Esp32_WLAN_handle_frame(Esp32WifiState *s, struct mac80211_frame *frame)
 
             // for some reason, the packet is 22 bytes too small (??)
             ethernet_frame_size += 22;
-            if (ethernet_frame_size > sizeof(ethernet_frame)) {
-                ethernet_frame_size = sizeof(ethernet_frame);
+            // the content goes after the 14-byte ethernet header
+            if (ethernet_frame_size > sizeof(ethernet_frame) - 14) {
+                ethernet_frame_size = sizeof(ethernet_frame) - 14;
             }
             memcpy(&ethernet_frame[14], &frame->data_and_fcs[8], ethernet_frame_size);
             // add size of ethernet header
