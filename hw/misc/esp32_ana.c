@@ -22,6 +22,9 @@ static uint64_t esp32_ana_read(void *opaque, hwaddr addr, unsigned int size)
             case 4:
                 r= 0xFDFFFFFF;
             break;
+            case 0x40: /* I2C_MST_ANA_CONF0: BBPLL calibration done (ESP-IDF 6 waits for it) */
+                r|=1<<24;
+            break;
             case 0x50:
                 r|=0x07000000;
             break;

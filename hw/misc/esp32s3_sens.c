@@ -32,6 +32,8 @@ static uint64_t esp32_sens_read(void *opaque, hwaddr addr, unsigned int size)
     switch(addr) {
     case A_SENS_SAR_MEAS1_CTRL2_REG:
         return 0x10000+2800+rand()%4;
+    case 0x30: /* SAR_MEAS2_CTRL2: ADC2 conversion done, reads 0 */
+        return 0x10000;
     case A_SENS_SAR_TSENS_CTRL_REG:
         return (1<<8);
     case A_SENS_SAR_TOUCH_CHN_ST_REG:
