@@ -593,6 +593,12 @@ static void esp_systimer_reset_hold(Object *obj, ResetType type)
         comp->irq = irq;
         comp->systimer = s;
     }
+
+    /* The counters restart from 0 */
+    memset(s->counter, 0, sizeof(s->counter));
+    for (int i = 0; i < ESP_SYSTIMER_COUNTER_COUNT; i++) {
+        s->counter[i].base = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
+    }
     esp_systimer_default_conf(s);
 }
 
