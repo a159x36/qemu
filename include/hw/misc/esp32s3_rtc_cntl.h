@@ -98,6 +98,7 @@ typedef struct Esp32s3RtcCntlState {
     uint32_t wakeup_state_reg;
     uint32_t wakeup_conf;
     uint32_t ext_wakeup1;
+    uint32_t ext_wakeup1_status;
     uint32_t low_power_state_reg;
     uint32_t scratch_reg[ESP32S3_RTC_CNTL_SCRATCH_REG_COUNT];
     uint32_t mem_conf;
@@ -199,6 +200,9 @@ REG32(RTC_CNTL_RTC_LOW_POWER_ST ,0xD0)
 
 REG32(RTC_CNTL_EXT_WAKEUP1 ,0xe0)
     FIELD(RTC_CNTL_EXT_WAKEUP1, SEL, 0,22)
+    FIELD(RTC_CNTL_EXT_WAKEUP1, STATUS_CLR, 22,1)
+
+REG32(RTC_CNTL_EXT_WAKEUP1_STATUS, 0xe4)
 
 REG32(RTC_CNTL_ULP_CP_TIMER, 0xfc)
     FIELD(RTC_CNTL_ULP_CP_TIMER,PC_INIT,0,11)

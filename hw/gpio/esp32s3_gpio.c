@@ -682,6 +682,9 @@ static void set_gpio(void *opaque, int n, int val) {
 
         if(FIELD_EX32(wakeup_state,RTC_CNTL_WAKEUP_STATE,WAKEUP_ENA_EXT1)) {
             if(((ext1_wakeup>>n) & 1) && val==0) {
+                uint32_t ext1_status = 1u << n;
+                addr=DR_REG_RTCCNTL_BASE+A_RTC_CNTL_EXT_WAKEUP1_STATUS;
+                address_space_write(&address_space_memory, addr, MEMTXATTRS_UNSPECIFIED, &ext1_status, 4);
                 qemu_set_irq(s->rtc_wakeup,RTC_EXT1_TRIG_EN);
             }
         }

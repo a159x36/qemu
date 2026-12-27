@@ -30,6 +30,7 @@
 #include "qemu/osdep.h"
 #include "net/net.h"
 #include "qemu/timer.h"
+#include "sysemu/runstate.h"
 
 #include "hw/misc/esp32_wifi.h"
 #include "esp32_wlan.h"
@@ -147,11 +148,6 @@ static _Bool Esp32_WLAN_can_receive(NetClientState *ncs)
 {
     Esp32WifiState *s = qemu_get_nic_opaque(ncs);
 
-    if (s->ap_state != Esp32_WLAN__STATE_ASSOCIATED  && s->ap_state != Esp32_WLAN__STATE_STA_ASSOCIATED) {
-        // we are currently not connected
-        // to the access point
-        return 0;
-    }
     if (s->inject_queue_size > Esp32_WLAN__MAX_INJECT_QUEUE_SIZE) {
         // overload, please give me some time...
         return 0;
@@ -173,6 +169,11 @@ static ssize_t Esp32_WLAN_receive(NetClientState *ncs,
     }
 
     if (!s) {
+        return -1;
+    }
+    if (s->ap_state != Esp32_WLAN__STATE_ASSOCIATED  && s->ap_state != Esp32_WLAN__STATE_STA_ASSOCIATED) {
+        // not connected to the access point, drop the packet
+        // (refusing it in can_receive would stop the backend for good)
         return -1;
     }
     /*
@@ -205,6 +206,21 @@ static NetClientInfo net_info = {
     .cleanup = Esp32_WLAN_cleanup,
 };
 
+/*
+ * A packet that arrives while the chip sleeps is queued and stops the backend
+ * from reading. Nothing restarts it on wakeup, so drop the packet here (the
+ * radio was off anyway), which also makes the backend read again.
+ */
+static void Esp32_WLAN_wakeup(Notifier *notifier, void *data)
+{
+    Esp32WifiState *s = container_of(notifier, Esp32WifiState, wakeup_notifier);
+    NetClientState *peer = qemu_get_queue(s->nic)->peer;
+
+    if (peer) {
+        qemu_purge_queued_packets(peer);
+    }
+}
+
 void Esp32_WLAN_setup_ap(DeviceState *dev,Esp32WifiState *s) {
 
     s->ap_state = Esp32_WLAN__STATE_NOT_AUTHENTICATED;
@@ -227,6 +243,9 @@ void Esp32_WLAN_setup_ap(DeviceState *dev,Esp32WifiState *s) {
 
     s->nic = qemu_new_nic(&net_info, &s->conf, object_get_typename(OBJECT(s)), dev->id, &dev->mem_reentrancy_guard, s);
     qemu_format_nic_info_str(qemu_get_queue(s->nic), s->macaddr);
+
+    s->wakeup_notifier.notify = Esp32_WLAN_wakeup;
+    qemu_register_wakeup_notifier(&s->wakeup_notifier);
 }
 
 static void send_single_frame(Esp32WifiState *s, struct mac80211_frame *frame, struct mac80211_frame *reply) {
