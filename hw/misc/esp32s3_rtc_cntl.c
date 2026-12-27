@@ -30,7 +30,7 @@ static void esp32s3_rtc_update_clk(Esp32s3RtcCntlState* s);
 static void sleep_timer_cb(void *opaque)
 {
     Esp32s3RtcCntlState *s = (Esp32s3RtcCntlState*) opaque;
-    qemu_set_irq(s->rtc_wakeup,RTC_ULP_TRIG_EN);
+    qemu_set_irq(s->rtc_wakeup,RTC_TIMER_TRIG_EN);
 }
 
 static uint64_t esp32s3_rtc_cntl_read(void *opaque, hwaddr addr, unsigned int size)
@@ -103,6 +103,9 @@ static uint64_t esp32s3_rtc_cntl_read(void *opaque, hwaddr addr, unsigned int si
         break;
     case A_RTC_CNTL_EXT_WAKEUP1:
         r = s->ext_wakeup1;
+        break;
+    case A_RTC_CNTL_EXT_WAKEUP1_STATUS:
+        r = s->ext_wakeup1_status;
         break;
     case A_RTC_CNTL_EXT_WAKEUP_CONF:
         r = s->wakeup_conf;
@@ -249,7 +252,14 @@ static void esp32s3_rtc_cntl_write(void *opaque, hwaddr addr, uint64_t value,
         s->wakeup_state_reg = value;
         break;
     case A_RTC_CNTL_EXT_WAKEUP1:
-        s->ext_wakeup1 = value;
+        if (FIELD_EX32(value, RTC_CNTL_EXT_WAKEUP1, STATUS_CLR)) {
+            s->ext_wakeup1_status = 0;
+        }
+        /* STATUS_CLR is write-only, it reads as 0 */
+        s->ext_wakeup1 = FIELD_DP32(value, RTC_CNTL_EXT_WAKEUP1, STATUS_CLR, 0);
+        break;
+    case A_RTC_CNTL_EXT_WAKEUP1_STATUS: /* set by the GPIO model */
+        s->ext_wakeup1_status = value;
         break;
     case A_RTC_CNTL_EXT_WAKEUP_CONF:
         if(DEBUG)

@@ -42,6 +42,7 @@ typedef struct Esp32WifiState {
     // various timers
     QEMUTimer *beacon_timer;
     QEMUTimer *inject_timer;
+    Notifier wakeup_notifier;
     uint8_t ipaddr[4];
     uint8_t macaddr[6];
 
